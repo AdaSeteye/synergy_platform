@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Cpu, Download, FileCode2, Loader2 } from "lucide-react";
 import { StlViewer } from "@/components/designer/stl-viewer";
 
@@ -24,6 +24,18 @@ export function CadPanel({
   const [cad, setCad] = useState<CadState | null>(null);
   const [showScript, setShowScript] = useState(false);
   const [saveToDesign, setSaveToDesign] = useState(true);
+  const [cadAvailable, setCadAvailable] = useState<boolean | null>(null);
+  const [unavailableMsg, setUnavailableMsg] = useState("");
+
+  useEffect(() => {
+    fetch("/api/cad/status")
+      .then((r) => r.json())
+      .then((d: { available: boolean; message?: string }) => {
+        setCadAvailable(d.available);
+        if (!d.available && d.message) setUnavailableMsg(d.message);
+      })
+      .catch(() => setCadAvailable(true));
+  }, []);
 
   const generate = async () => {
     if (!description.trim()) return;
@@ -69,7 +81,9 @@ export function CadPanel({
           <button
             type="button"
             onClick={generate}
-            disabled={loading || !description.trim()}
+            disabled={
+              loading || !description.trim() || cadAvailable === false
+            }
             className="btn-primary text-sm"
           >
             {loading ? (
@@ -91,6 +105,12 @@ export function CadPanel({
             </label>
           )}
         </div>
+        {cadAvailable === false && (
+          <div className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200/90">
+            {unavailableMsg ||
+              "CAD export is not available on this host. Use Concept 3D or run locally."}
+          </div>
+        )}
         {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
         {!designId && (
           <p className="mt-2 text-xs text-steel-500">

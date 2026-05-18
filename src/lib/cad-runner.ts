@@ -2,6 +2,10 @@ import { spawn } from "child_process";
 import { mkdir, writeFile } from "fs/promises";
 import { join } from "path";
 import { randomUUID } from "crypto";
+import {
+  getCadUnavailableMessage,
+  isCadRuntimeAvailable,
+} from "@/lib/cad-capabilities";
 
 export type CadRunResult = {
   jobId: string;
@@ -28,6 +32,10 @@ function resolvePython(): { cmd: string; prefixArgs: string[] } {
 }
 
 export async function runCadScript(script: string): Promise<CadRunResult> {
+  if (!isCadRuntimeAvailable()) {
+    throw new Error(getCadUnavailableMessage());
+  }
+
   const jobId = randomUUID().replace(/-/g, "").slice(0, 16);
   const baseDir = join(process.cwd(), "public", "cad-output", jobId);
   const outputDir = join(baseDir, "out");

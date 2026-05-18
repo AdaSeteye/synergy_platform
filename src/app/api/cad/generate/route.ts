@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import {
+  getCadUnavailableMessage,
+  isCadRuntimeAvailable,
+} from "@/lib/cad-capabilities";
 import { generateAndRunCad } from "@/lib/cad-runner";
 import { prisma } from "@/lib/db";
 import { resolvePortalCustomer } from "@/lib/portal-customer";
@@ -7,6 +11,13 @@ import { resolvePortalCustomer } from "@/lib/portal-customer";
 export const maxDuration = 120;
 
 export async function POST(req: Request) {
+  if (!isCadRuntimeAvailable()) {
+    return NextResponse.json(
+      { error: getCadUnavailableMessage(), code: "CAD_UNAVAILABLE" },
+      { status: 503 }
+    );
+  }
+
   try {
     const body = z
       .object({
