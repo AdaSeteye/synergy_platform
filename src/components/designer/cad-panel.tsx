@@ -176,10 +176,27 @@ export function CadPanel({
       {!cad && !loading && (
         <div className="flex min-h-[280px] items-center justify-center p-8 text-center text-sm text-steel-500">
           <div>
-            <p>Requires Python with build123d installed locally.</p>
-            <p className="mt-2 text-xs">
-              <code className="text-steel-400">pip install -r cad-runner/requirements.txt</code>
-            </p>
+            {cadAvailable === false ? (
+              <>
+                <p>
+                  On Vercel, use the{" "}
+                  <strong className="text-steel-300">Concept 3D</strong> tab.
+                </p>
+                <p className="mt-2 text-xs">
+                  STEP/STL needs Python locally:{" "}
+                  <code className="text-steel-400">npm run dev</code>
+                </p>
+              </>
+            ) : (
+              <>
+                <p>Requires Python with build123d installed locally.</p>
+                <p className="mt-2 text-xs">
+                  <code className="text-steel-400">
+                    pip install -r cad-runner/requirements.txt
+                  </code>
+                </p>
+              </>
+            )}
           </div>
         </div>
       )}
