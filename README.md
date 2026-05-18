@@ -28,11 +28,30 @@ Open [http://localhost:3000](http://localhost:3000).
 | Staff    | staff@synergy.com   | synergy123  |
 | Customer | customer@demo.com   | synergy123  |
 
+## Deploy on Vercel
+
+The customer portal **requires PostgreSQL** — SQLite (`file:./dev.db`) cannot run on Vercel serverless.
+
+1. In Vercel → your project → **Storage** → create **Postgres** (or use [Neon](https://neon.tech) and paste the URL).
+2. Set environment variables:
+   - `DATABASE_URL` — Postgres connection string (from Vercel Postgres or Neon)
+   - `JWT_SECRET` — long random string (e.g. `openssl rand -base64 32`)
+   - `OPENAI_API_KEY` — optional
+3. **Redeploy** (build runs `prisma db push` to create tables).
+4. Seed demo data once from your machine:
+   ```bash
+   DATABASE_URL="your-production-postgres-url" npx prisma db seed
+   ```
+
+If the database is missing, `/portal` redirects to `/setup` with instructions instead of HTTP 500.
+
+CAD (build123d) does not run on Vercel; use the **Concept 3D** tab in production or host a separate CAD worker.
+
 ## Environment
 
 Copy `.env.example` to `.env`. Key variables:
 
-- `DATABASE_URL` — SQLite path (default `file:./dev.db`)
+- `DATABASE_URL` — PostgreSQL URL (Neon, Vercel Postgres, or local Docker)
 - `JWT_SECRET` — Session signing secret
 - `OPENAI_API_KEY` — Optional; enables smarter AI replies and LLM-generated build123d scripts
 - `CAD_PYTHON` — Optional; path to Python with build123d (default `python`)

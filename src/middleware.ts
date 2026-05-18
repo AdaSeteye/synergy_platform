@@ -40,6 +40,11 @@ export async function middleware(req: NextRequest) {
       init.searchParams.set("returnTo", pathname);
       return NextResponse.redirect(init);
     }
+    const requestHeaders = new Headers(req.headers);
+    requestHeaders.set("x-pathname", pathname);
+    return NextResponse.next({
+      request: { headers: requestHeaders },
+    });
   }
 
   return NextResponse.next();
