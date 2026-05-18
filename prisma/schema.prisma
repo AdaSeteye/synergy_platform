@@ -1,0 +1,234 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  STAFF
+  CUSTOMER
+}
+
+enum ProductCategory {
+  RAW_MATERIAL
+  SHEET
+  PIPE
+  FINISHED
+  CUSTOM
+}
+
+enum Channel {
+  WEB
+  WHATSAPP
+  TELEGRAM
+}
+
+enum QuotationStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  IN_PRODUCTION
+  READY
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum ProductionStatus {
+  PLANNED
+  IN_PROGRESS
+  QUALITY_CHECK
+  COMPLETED
+  ON_HOLD
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         UserRole  @default(CUSTOMER)
+  phone        String?
+  company      String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  customer     Customer?
+}
+
+model Customer {
+  id            String         @id @default(cuid())
+  userId        String?        @unique
+  user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name          String
+  email         String
+  phone         String?
+  company       String?
+  createdAt     DateTime       @default(now())
+  conversations Conversation[]
+  quotations    Quotation[]
+  orders        Order[]
+  designs       ProductDesign[]
+}
+
+model Product {
+  id          String          @id @default(cuid())
+  sku         String          @unique
+  name        String
+  description String?
+  category    ProductCategory
+  unit        String            @default("unit")
+  basePrice   Float
+  material    String?
+  dimensions  String?
+  minStock    Int               @default(10)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  inventory   InventoryItem?
+  quoteItems  QuotationItem[]
+  orderItems  OrderItem[]
+}
+
+model InventoryItem {
+  id              String   @id @default(cuid())
+  productId       String   @unique
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity        Int      @default(0)
+  reservedQty     Int      @default(0)
+  location        String?
+  lastRestockedAt DateTime?
+  updatedAt       DateTime @updatedAt
+}
+
+model Conversation {
+  id         String    @id @default(cuid())
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  channel    Channel   @default(WEB)
+  externalId String?
+  subject    String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  messages   Message[]
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String
+  content        String
+  createdAt      DateTime     @default(now())
+}
+
+model Quotation {
+  id          String          @id @default(cuid())
+  number      String          @unique
+  customerId  String
+  customer    Customer        @relation(fields: [customerId], references: [id])
+  status      QuotationStatus @default(DRAFT)
+  notes       String?
+  subtotal    Float           @default(0)
+  taxRate     Float           @default(0.15)
+  taxAmount   Float           @default(0)
+  total       Float           @default(0)
+  validUntil  DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  items       QuotationItem[]
+  order       Order?
+  design      ProductDesign?
+}
+
+model QuotationItem {
+  id          String    @id @default(cuid())
+  quotationId String
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  productId   String?
+  product     Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
+  description String
+  quantity    Float
+  unitPrice   Float
+  lineTotal   Float
+}
+
+model Order {
+  id           String      @id @default(cuid())
+  number       String      @unique
+  customerId   String
+  customer     Customer    @relation(fields: [customerId], references: [id])
+  quotationId  String?     @unique
+  quotation    Quotation?  @relation(fields: [quotationId], references: [id])
+  status       OrderStatus @default(PENDING)
+  notes        String?
+  subtotal     Float       @default(0)
+  taxAmount    Float       @default(0)
+  total        Float       @default(0)
+  deliveryEta  DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  items        OrderItem[]
+  production   ProductionTask[]
+  design       ProductDesign?
+}
+
+model OrderItem {
+  id          String  @id @default(cuid())
+  orderId     String
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  description String
+  quantity    Float
+  unitPrice   Float
+  lineTotal   Float
+}
+
+model ProductionTask {
+  id          String           @id @default(cuid())
+  orderId     String
+  order       Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  status      ProductionStatus @default(PLANNED)
+  progress    Int              @default(0)
+  materialUsed String?
+  assignedTo  String?
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model ProductDesign {
+  id          String     @id @default(cuid())
+  customerId  String?
+  customer    Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  quotationId String?    @unique
+  quotation   Quotation? @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+  orderId     String?    @unique
+  order       Order?     @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  name        String     @default("Custom Tanker")
+  config      String
+  approved    Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  type      String
+  message   String
+  meta      String?
+  createdAt DateTime @default(now())
+}
