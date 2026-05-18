@@ -18,9 +18,22 @@ export default async function SetupPage({
           Deployment setup required
         </h1>
         <p className="mt-3 text-sm text-steel-400">
-          {reason === "database"
-            ? "The customer portal needs a PostgreSQL database. SQLite does not work on Vercel."
-            : "Something is not configured correctly for this environment."}
+          {reason === "tables"
+            ? "Database is reachable but tables are missing. Redeploy after connecting Neon, or run prisma db push."
+            : reason === "database"
+              ? "The customer portal needs a PostgreSQL database. SQLite does not work on Vercel."
+              : "Something is not configured correctly for this environment."}
+        </p>
+        <p className="mt-4 text-sm">
+          <a
+            href="/api/health/db"
+            className="text-accent-400 underline hover:text-accent-300"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open database health check
+          </a>{" "}
+          — shows connection, tables, and env var status.
         </p>
         <ol className="mt-6 space-y-2 text-left text-sm text-steel-400">
           <li>

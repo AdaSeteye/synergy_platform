@@ -1,18 +1,43 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { MessageSquare, FileText, ShoppingCart, Box } from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { StatCard } from "@/components/ui/stat-card";
 import { resolvePortalCustomer } from "@/lib/portal-customer";
-import { prisma } from "@/lib/db";
+import { isDatabaseConfigured, prisma } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
 
 export default async function PortalPage() {
-  const { customer, displayName, isGuest } = await resolvePortalCustomer();
+  if (!isDatabaseConfigured()) {
+    redirect("/setup?reason=database");
+  }
 
-  const [quotes, orders, designs] = await Promise.all([
-    prisma.quotation.count({ where: { customerId: customer.id } }),
-    prisma.order.count({ where: { customerId: customer.id } }),
-    prisma.productDesign.count({ where: { customerId: customer.id } }),
-  ]);
+  let customer;
+  let displayName: string;
+  let isGuest: boolean;
+
+  try {
+    ({ customer, displayName, isGuest } = await resolvePortalCustomer());
+  } catch (e) {
+    console.error("[portal]", e);
+    redirect("/setup?reason=database");
+  }
+
+  let quotes = 0;
+  let orders = 0;
+  let designs = 0;
+
+  try {
+    [quotes, orders, designs] = await Promise.all([
+      prisma.quotation.count({ where: { customerId: customer.id } }),
+      prisma.order.count({ where: { customerId: customer.id } }),
+      prisma.productDesign.count({ where: { customerId: customer.id } }),
+    ]);
+  } catch (e) {
+    console.error("[portal] db counts", e);
+    redirect("/setup?reason=tables");
+  }
 
   const quickLinks = [
     { href: "/portal/chat", icon: MessageSquare, label: "AI Assistant" },

@@ -13,9 +13,9 @@ export type SessionUser = {
   role: UserRole;
 };
 
-function secret() {
-  const key = process.env.JWT_SECRET;
-  if (!key) throw new Error("JWT_SECRET is not set");
+function secret(): Uint8Array | null {
+  const key = process.env.JWT_SECRET?.trim();
+  if (!key) return null;
   return new TextEncoder().encode(key);
 }
 
@@ -28,6 +28,8 @@ export async function verifyPassword(password: string, hash: string) {
 }
 
 export async function createSession(user: SessionUser) {
+  const key = secret();
+  if (!key) throw new Error("JWT_SECRET is not set");
   const token = await new SignJWT({
     sub: user.id,
     email: user.email,
@@ -37,7 +39,7 @@ export async function createSession(user: SessionUser) {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(secret());
+    .sign(key);
 
   const jar = await cookies();
   jar.set(COOKIE, token, {
@@ -59,8 +61,11 @@ export async function getSession(): Promise<SessionUser | null> {
   const token = jar.get(COOKIE)?.value;
   if (!token) return null;
 
+  const key = secret();
+  if (!key) return null;
+
   try {
-    const { payload } = await jwtVerify(token, secret());
+    const { payload } = await jwtVerify(token, key);
     return {
       id: payload.sub as string,
       email: payload.email as string,
